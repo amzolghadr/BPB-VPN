@@ -73,6 +73,29 @@
                 android:value="true" />
         </service>
 
+        <!-- Widget, launcher shortcuts and automation apps: com.bpb.action.START / STOP / TOGGLE -->
+        <receiver
+            android:name=".VpnControlReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bpb.action.START" />
+                <action android:name="com.bpb.action.STOP" />
+                <action android:name="com.bpb.action.TOGGLE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".BpbWidgetProvider"
+            android:exported="false"
+            android:label="BPB">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/bpb_widget_info" />
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
