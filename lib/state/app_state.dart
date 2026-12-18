@@ -474,6 +474,20 @@ class AppState extends ChangeNotifier {
         ThemeColor.values.asNameMap()[device.themeColor] ?? ThemeColor.blue;
     themeMode.value =
         ThemeMode.values.asNameMap()[device.themeMode] ?? ThemeMode.system;
+    final brightness = switch (themeMode.value) {
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+      ThemeMode.system => WidgetsBinding.instance.platformDispatcher.platformBrightness,
+    };
+    final scheme = ColorScheme.fromSeed(
+      seedColor: themeColor.value.seed,
+      brightness: brightness,
+    );
+    unawaited(VpnChannel.updateWidgetTheme(
+      primary: scheme.primary.value,
+      onPrimary: scheme.onPrimary.value,
+      onSurface: scheme.onSurface.value,
+    ));
   }
 
   /// Defaults everywhere except the private parts and the configured clean IPs and endpoints.
