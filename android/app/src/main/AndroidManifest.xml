@@ -41,7 +41,20 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/>
             </intent-filter>
+            <!-- Long-press menu of the app icon: Toggle / Turn on / Turn off. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Runs a launcher shortcut (see res/xml/shortcuts.xml); has no UI. -->
+        <activity
+            android:name=".VpnControlActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="BPB"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <service
             android:name=".BpbVpnService"
@@ -73,7 +86,7 @@
                 android:value="true" />
         </service>
 
-        <!-- Widget, launcher shortcuts and automation apps: com.bpb.action.START / STOP / TOGGLE -->
+        <!-- Automation apps (Tasker, MacroDroid, adb) and the widget: com.bpb.action.START / STOP / TOGGLE -->
         <receiver
             android:name=".VpnControlReceiver"
             android:exported="true">
