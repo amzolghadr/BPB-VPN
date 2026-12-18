@@ -58,11 +58,13 @@ class VpnChannel {
   static Future<void> updateWidgetTheme({
     required int primary,
     required int onPrimary,
-    required int onSurface,
+    required int primaryContainer,
+    required int onPrimaryContainer,
   }) => _methods.invokeMethod('updateWidgetTheme', {
     'primary': primary,
     'onPrimary': onPrimary,
-    'onSurface': onSurface,
+    'primaryContainer': primaryContainer,
+    'onPrimaryContainer': onPrimaryContainer,
   });
 
   /// Asks for VPN permission if needed; true when granted.
