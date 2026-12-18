@@ -6,11 +6,16 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.widget.RemoteViews
 
 /**
- * Compact 1x1 widget using the active BPB Material 3 accent colour.
- * One tap toggles the VPN; the app theme controls the power button and label colours.
+ * 1x1 widget that mirrors the app's large power button:
+ * disconnected = primaryContainer, connected = green, busy = primary with a progress ring.
  */
 class BpbWidgetProvider : AppWidgetProvider() {
 
@@ -19,6 +24,8 @@ class BpbWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private const val CONNECTED_GREEN = 0xFF1FA463.toInt()
+
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, BpbWidgetProvider::class.java))
@@ -31,24 +38,83 @@ class BpbWidgetProvider : AppWidgetProvider() {
             val theme = context.getSharedPreferences("bpb_widget_theme", Context.MODE_PRIVATE)
             val primary = theme.getInt("primary", 0xFF2F6BFF.toInt())
             val onPrimary = theme.getInt("onPrimary", 0xFFFFFFFF.toInt())
-            val onSurface = theme.getInt("onSurface", 0xFF1C1B1F.toInt())
+            val primaryContainer = theme.getInt("primaryContainer", 0xFFDCE2FF.toInt())
+            val onPrimaryContainer = theme.getInt("onPrimaryContainer", 0xFF001849.toInt())
+
+            val connected = state == CoreManager.State.CONNECTED
+            val busy = state == CoreManager.State.CONNECTING ||
+                state == CoreManager.State.DISCONNECTING
+
+            // Keep the exact state palette used by StatusCard._PowerButton.
+            val fill = when (state) {
+                CoreManager.State.CONNECTED -> CONNECTED_GREEN
+                CoreManager.State.DISCONNECTED -> primaryContainer
+                else -> primary
+            }
+            val iconColor = when (state) {
+                CoreManager.State.CONNECTED -> android.graphics.Color.WHITE
+                CoreManager.State.DISCONNECTED -> onPrimaryContainer
+                else -> onPrimary
+            }
+
             val views = RemoteViews(context.packageName, R.layout.widget_bpb)
-
-            views.setInt(R.id.widget_bg_fill, "setColorFilter", primary)
-            views.setInt(R.id.widget_power, "setColorFilter", onPrimary)
-            views.setTextColor(R.id.widget_label, onSurface)
-
+            views.setImageViewBitmap(R.id.widget_bg_fill, makeButtonBitmap(context, fill))
+            views.setInt(R.id.widget_power, "setColorFilter", iconColor)
+            views.setFloat(R.id.widget_power, "setRotation", if (connected || busy) 0f else 180f)
+            views.setViewVisibility(
+                R.id.widget_busy_ring,
+                if (busy) android.view.View.VISIBLE else android.view.View.GONE
+            )
+            views.setInt(
+                R.id.widget_busy_ring,
+                "setIndeterminateTint",
+                fill
+            )
+            // Launcher labels are white; do not use onSurface (which is dark in dark mode).
+            views.setTextColor(R.id.widget_label, android.graphics.Color.WHITE)
             views.setContentDescription(
                 R.id.widget_root,
                 when (state) {
-                    CoreManager.State.CONNECTED -> "BPB, on"
-                    CoreManager.State.CONNECTING -> "BPB, connecting"
-                    CoreManager.State.DISCONNECTING -> "BPB, disconnecting"
-                    CoreManager.State.DISCONNECTED -> "BPB, off"
+                    CoreManager.State.CONNECTED -> "BPB, connected. Tap to disconnect."
+                    CoreManager.State.CONNECTING -> "BPB, connecting. Tap to cancel."
+                    CoreManager.State.DISCONNECTING -> "BPB, disconnecting."
+                    CoreManager.State.DISCONNECTED -> "BPB, disconnected. Tap to connect."
                 }
             )
             views.setOnClickPendingIntent(R.id.widget_root, clickIntent(context))
             return views
+        }
+
+        /** Recreates the app's soft top-left highlight and coloured drop glow. */
+        private fun makeButtonBitmap(context: Context, color: Int): Bitmap {
+            val density = context.resources.displayMetrics.density
+            val size = (56 * density).toInt().coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val inset = 2 * density
+            val drawable = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    blend(color, android.graphics.Color.WHITE, 0.18f),
+                    color
+                )
+            ).apply { shape = GradientDrawable.OVAL }
+            drawable.setBounds(
+                inset.toInt(), inset.toInt(),
+                (size - inset).toInt(), (size - inset).toInt()
+            )
+            drawable.setShadowLayer(8 * density, 0f, 4 * density, 0x40000000)
+            drawable.draw(canvas)
+            return bitmap
+        }
+
+        private fun blend(from: Int, to: Int, amount: Float): Int {
+            val inverse = 1f - amount
+            val a = (android.graphics.Color.alpha(from) * inverse + android.graphics.Color.alpha(to) * amount).toInt()
+            val r = (android.graphics.Color.red(from) * inverse + android.graphics.Color.red(to) * amount).toInt()
+            val g = (android.graphics.Color.green(from) * inverse + android.graphics.Color.green(to) * amount).toInt()
+            val b = (android.graphics.Color.blue(from) * inverse + android.graphics.Color.blue(to) * amount).toInt()
+            return android.graphics.Color.argb(a, r, g, b)
         }
 
         private fun clickIntent(context: Context): PendingIntent = PendingIntent.getActivity(
