@@ -48,8 +48,20 @@ jobs:
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: bash scripts/build_psiphon.sh
 
-      - name: Tor and lyrebird
-        run: bash scripts/fetch_tor.sh
+      - name: Tor and lyrebird (latest bundle)
+        run: |
+          set -euo pipefail
+          VER=$(curl -fsSL https://aus1.torproject.org/torbrowser/update_3/release/downloads.json \
+            | python3 -c "import sys,json;print(json.load(sys.stdin)['version'])")
+          echo "Tor Browser $VER"
+          sums=$(curl -fsSL "https://dist.torproject.org/torbrowser/$VER/sha256sums-signed-build.txt")
+          for a in aarch64 armv7 x86_64; do
+            h=$(grep " tor-expert-bundle-android-$a-$VER.tar.gz" <<<"$sums" | cut -d' ' -f1)
+            [ -n "$h" ] || { echo "::error::no hash for $a"; exit 1; }
+            sed -i "s/^\(  \[$a\]=\)[0-9a-f]\{64\}/\1$h/" scripts/fetch_tor.sh
+          done
+          sed -i "s/^VERSION=.*/VERSION=$VER/" scripts/fetch_tor.sh
+          bash scripts/fetch_tor.sh
 
       - name: BPB core
         env:
