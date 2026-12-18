@@ -1,0 +1,92 @@
+name: Debug APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to build
+        default: feature/toggle-actions-and-widget
+      abi:
+        description: Target architecture
+        type: choice
+        options:
+          - android-arm64
+          - android-arm
+          - android-x64
+        default: android-arm64
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+
+      - name: Psiphon tunnel core
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: bash scripts/build_psiphon.sh
+
+      - name: Tor and lyrebird
+        run: bash scripts/fetch_tor.sh
+
+      - name: BPB core
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: bash scripts/build_core.sh
+
+      - name: Free Go build cache
+        run: |
+          go clean -cache -modcache
+          df -h /
+
+      - name: Routing data
+        run: bash scripts/fetch_geo.sh
+
+      - name: Minify worker
+        working-directory: worker
+        run: |
+          npm install --no-package-lock --no-audit --no-fund
+          npm run minify
+
+      - name: Tor bridges
+        run: bash scripts/fetch_tor_bridges.sh
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Build debug APK
+        run: flutter build apk --debug --no-pub --target-platform ${{ inputs.abi }}
+
+      - name: Check the APK exists
+        run: |
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          test -s "$apk" || { echo "::error::APK was not created"; exit 1; }
+          ls -lh "$apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bpb-debug-${{ inputs.abi }}
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
