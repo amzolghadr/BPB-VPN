@@ -47,11 +47,11 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- Runs a launcher shortcut (see res/xml/shortcuts.xml); has no UI. -->
+        <!-- Runs a launcher shortcut or widget tap (see res/xml/shortcuts.xml); has no UI. -->
         <activity
             android:name=".VpnControlActivity"
             android:excludeFromRecents="true"
-            android:exported="true"
+            android:exported="false"
             android:label="BPB"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
@@ -85,17 +85,6 @@
                 android:name="android.service.quicksettings.TOGGLEABLE_TILE"
                 android:value="true" />
         </service>
-
-        <!-- Automation apps (Tasker, MacroDroid, adb) and the widget: com.bpb.action.START / STOP / TOGGLE -->
-        <receiver
-            android:name=".VpnControlReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.bpb.action.START" />
-                <action android:name="com.bpb.action.STOP" />
-                <action android:name="com.bpb.action.TOGGLE" />
-            </intent-filter>
-        </receiver>
 
         <receiver
             android:name=".BpbWidgetProvider"

@@ -47,26 +47,16 @@ class BpbWidgetProvider : AppWidgetProvider() {
                     CoreManager.State.DISCONNECTED -> "BPB, off"
                 }
             )
-            views.setOnClickPendingIntent(R.id.widget_root, clickIntent(context, state))
+            views.setOnClickPendingIntent(R.id.widget_root, clickIntent(context))
             return views
         }
 
-        private fun clickIntent(context: Context, state: CoreManager.State): PendingIntent {
-            // Turning on needs the app first when the VPN permission or a config is missing.
-            val needsApp = state == CoreManager.State.DISCONNECTED &&
-                !VpnControl.canStartWithoutUi(context)
-            return if (needsApp) {
-                PendingIntent.getActivity(
-                    context, 0,
-                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-            } else {
-                PendingIntent.getBroadcast(
-                    context, 0, VpnControl.toggleIntent(context),
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-            }
-        }
+        private fun clickIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+            context, 0,
+            Intent(context, VpnControlActivity::class.java)
+                .setAction(VpnControl.ACTION_TOGGLE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
     }
 }

@@ -6,17 +6,15 @@ import android.net.VpnService
 import android.util.Log
 
 /**
- * On / off / toggle for the VPN from outside the app UI: the home screen widget, launcher
- * shortcuts (long-press the app icon) and automation apps such as Tasker, MacroDroid or
- * `adb shell am broadcast`. Same idea as the v2rayNG widget actions.
+ * On / off / toggle for the VPN without opening the app, from the launcher shortcuts
+ * (long-press the app icon) and the home screen widget. Same idea as the v2rayNG shortcuts.
  *
- *  - `com.bpb.action.START`  connect with the last used config
- *  - `com.bpb.action.STOP`   disconnect
- *  - `com.bpb.action.TOGGLE` connect if off, disconnect if on or connecting
+ *  - [ACTION_START]  connect with the last used config
+ *  - [ACTION_STOP]   disconnect
+ *  - [ACTION_TOGGLE] connect if off, disconnect if on or connecting
  *
  * Starting needs the VPN permission and a saved config, both granted from the app the first
- * time. When one is missing, a request that comes from something the user tapped opens the app;
- * a background broadcast is ignored, as Android doesn't let it open the app.
+ * time. When one is missing, the app is opened instead.
  */
 object VpnControl {
     private const val TAG = "BpbControl"
@@ -24,43 +22,30 @@ object VpnControl {
     const val ACTION_STOP = "com.bpb.action.STOP"
     const val ACTION_TOGGLE = "com.bpb.action.TOGGLE"
 
-    /** Whether a start from the background can go ahead, or the app UI has to be opened. */
-    fun canStartWithoutUi(context: Context): Boolean =
-        VpnService.prepare(context) == null && ConfigStore.hasConfig(context)
-
-    fun toggleIntent(context: Context): Intent =
-        Intent(context, VpnControlReceiver::class.java).setAction(ACTION_TOGGLE)
-
-    /** [userInitiated]: the request comes from a tap (shortcut), so the app may be opened. */
-    fun handle(context: Context, action: String?, userInitiated: Boolean) {
+    fun handle(context: Context, action: String?) {
         when (action) {
-            ACTION_START -> connect(context, userInitiated)
+            ACTION_START -> connect(context)
             ACTION_STOP -> BpbVpnService.stop(context)
             ACTION_TOGGLE -> when (CoreManager.state) {
-                CoreManager.State.DISCONNECTED -> connect(context, userInitiated)
+                CoreManager.State.DISCONNECTED -> connect(context)
                 CoreManager.State.CONNECTED, CoreManager.State.CONNECTING -> BpbVpnService.stop(context)
                 CoreManager.State.DISCONNECTING -> Unit
             }
         }
     }
 
-    private fun connect(context: Context, userInitiated: Boolean) {
+    private fun connect(context: Context) {
         if (CoreManager.state != CoreManager.State.DISCONNECTED) return
-        if (!canStartWithoutUi(context)) {
-            if (userInitiated) {
-                context.startActivity(
-                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            } else {
-                Log.w(TAG, "Not connecting: open BPB once to grant VPN permission and save a config")
-            }
+        if (VpnService.prepare(context) != null || !ConfigStore.hasConfig(context)) {
+            context.startActivity(
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
             return
         }
         try {
             BpbVpnService.start(context)
         } catch (e: Exception) {
-            // Android 12+ can refuse to start a foreground service from the background.
-            Log.w(TAG, "Could not start the VPN service from the background", e)
+            Log.w(TAG, "Could not start the VPN service", e)
         }
     }
 }
