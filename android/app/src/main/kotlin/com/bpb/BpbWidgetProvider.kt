@@ -9,8 +9,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Shader
 import android.widget.RemoteViews
 
 /**
@@ -65,11 +64,6 @@ class BpbWidgetProvider : AppWidgetProvider() {
                 R.id.widget_busy_ring,
                 if (busy) android.view.View.VISIBLE else android.view.View.GONE
             )
-            views.setInt(
-                R.id.widget_busy_ring,
-                "setIndeterminateTint",
-                fill
-            )
             // Launcher labels are white; do not use onSurface (which is dark in dark mode).
             views.setTextColor(R.id.widget_label, android.graphics.Color.WHITE)
             views.setContentDescription(
@@ -88,23 +82,28 @@ class BpbWidgetProvider : AppWidgetProvider() {
         /** Recreates the app's soft top-left highlight and coloured drop glow. */
         private fun makeButtonBitmap(context: Context, color: Int): Bitmap {
             val density = context.resources.displayMetrics.density
-            val size = (56 * density).toInt().coerceAtLeast(1)
+            val size = (64 * density).toInt().coerceAtLeast(1)
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
-            val inset = 2 * density
-            val drawable = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(
+            val center = size / 2f
+            val radius = 27 * density
+
+            val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                setShadowLayer(8 * density, 0f, 4 * density, 0x50000000)
+            }
+            canvas.drawCircle(center, center, radius, shadow)
+
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = android.graphics.LinearGradient(
+                    center - radius, center - radius,
+                    center + radius, center + radius,
                     blend(color, android.graphics.Color.WHITE, 0.18f),
-                    color
+                    color,
+                    Shader.TileMode.CLAMP
                 )
-            ).apply { shape = GradientDrawable.OVAL }
-            drawable.setBounds(
-                inset.toInt(), inset.toInt(),
-                (size - inset).toInt(), (size - inset).toInt()
-            )
-            drawable.setShadowLayer(8 * density, 0f, 4 * density, 0x40000000)
-            drawable.draw(canvas)
+            }
+            canvas.drawCircle(center, center, radius, fill)
             return bitmap
         }
 
