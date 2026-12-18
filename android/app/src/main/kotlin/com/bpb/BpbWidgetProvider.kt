@@ -9,8 +9,8 @@ import android.content.Intent
 import android.widget.RemoteViews
 
 /**
- * Home screen widget: a 1x1 round power button. One tap turns the VPN on or off; its colour shows
- * the state (green on, amber connecting, grey off).
+ * Compact 1x1 widget using the active BPB Material 3 accent colour.
+ * One tap toggles the VPN; the app theme controls the power button and label colours.
  */
 class BpbWidgetProvider : AppWidgetProvider() {
 
@@ -28,16 +28,16 @@ class BpbWidgetProvider : AppWidgetProvider() {
 
         private fun buildViews(context: Context): RemoteViews {
             val state = CoreManager.state
+            val theme = context.getSharedPreferences("bpb_widget_theme", Context.MODE_PRIVATE)
+            val primary = theme.getInt("primary", 0xFF2F6BFF.toInt())
+            val onPrimary = theme.getInt("onPrimary", 0xFFFFFFFF.toInt())
+            val onSurface = theme.getInt("onSurface", 0xFF1C1B1F.toInt())
             val views = RemoteViews(context.packageName, R.layout.widget_bpb)
-            views.setInt(
-                R.id.widget_bg,
-                "setBackgroundResource",
-                when (state) {
-                    CoreManager.State.CONNECTED -> R.drawable.widget_bg_on
-                    CoreManager.State.CONNECTING, CoreManager.State.DISCONNECTING -> R.drawable.widget_bg_busy
-                    CoreManager.State.DISCONNECTED -> R.drawable.widget_bg_off
-                }
-            )
+
+            views.setInt(R.id.widget_bg_fill, "setColorFilter", primary)
+            views.setInt(R.id.widget_power, "setColorFilter", onPrimary)
+            views.setTextColor(R.id.widget_label, onSurface)
+
             views.setContentDescription(
                 R.id.widget_root,
                 when (state) {
