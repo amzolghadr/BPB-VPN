@@ -486,7 +486,8 @@ class AppState extends ChangeNotifier {
     unawaited(VpnChannel.updateWidgetTheme(
       primary: scheme.primary.value,
       onPrimary: scheme.onPrimary.value,
-      onSurface: scheme.onSurface.value,
+      primaryContainer: scheme.primaryContainer.value,
+      onPrimaryContainer: scheme.onPrimaryContainer.value,
     ));
   }
 
