@@ -60,7 +60,7 @@ def build_android(out_dir):
     # -checklinkname=0: a dependency (wlynxg/anet) links into net internals, as in Psiphon's build.
     run(
         [
-            gomobile, "bind", "-target=android", "-androidapi", "24", "-trimpath",
+            gomobile, "bind", "-target=android/arm", "-androidapi", "24", "-trimpath",
             "-ldflags", "-s -w -buildid= -checklinkname=0",
             "-o", str(aar), "./api",
         ],
