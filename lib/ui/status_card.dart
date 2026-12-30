@@ -537,6 +537,9 @@ class _PowerButtonState extends State<_PowerButton> {
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
+                  // Give a TV remote an obvious starting target when the home page opens.
+                  autofocus: true,
+                  focusColor: scheme.primary.withValues(alpha: 0.18),
                   // Always tappable: while connecting (Psiphon may search for a long time) it cancels.
                   onTap: () async {
                     await state.toggle();
