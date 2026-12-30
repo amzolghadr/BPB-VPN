@@ -41,10 +41,10 @@ jobs:
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: python3 scripts/build_core.py android --out android/app/libs
 
-      - name: Build Android ARM64 Psiphon
+      - name: Build Android ARMv7 Psiphon
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: python3 scripts/build_psiphon.py android-arm64-v8a --out android/app/src/main/jniLibs
+        run: python3 scripts/build_psiphon.py android-armeabi-v7a --out android/app/src/main/jniLibs
 
       - name: Fetch geo data
         run: python3 scripts/fetch_geo.py
@@ -74,13 +74,13 @@ jobs:
       - name: Run Flutter tests
         run: flutter test --no-pub
 
-      - name: Build ARM64 debug APK
-        run: flutter build apk --debug --target-platform android-arm64 --no-pub
+      - name: Build ARMv7 debug APK
+        run: flutter build apk --debug --target-platform android-arm --no-pub
 
       - name: Upload Android TV debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: bpb-android-tv-debug-arm64
+          name: bpb-android-tv-debug-armv7
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
