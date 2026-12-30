@@ -73,24 +73,74 @@ class HomePage extends StatelessWidget {
       ),
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Column(
-            children: [
-              if (state.needsReconnect) const _ReconnectBanner(),
-              const _WorkerUpdateBanner(),
-              const SizedBox(height: 16),
-              const ConnectionCard(),
-              const SizedBox(height: 16),
-              const StatusCard(),
-              const SizedBox(height: 16),
-              const _TrafficRow(),
-              const SizedBox(height: 16),
-              // Worker requests only matter for the types that use the worker (Worker).
-              if (state.worker != null && state.mode.needsWorker)
-                const _UsageCard(),
-            ],
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Keep the familiar stacked phone layout, but use the available width
+            // on TVs and large landscape screens instead of stretching each card.
+            final wide = constraints.maxWidth >= 900;
+            final content = wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          children: [
+                            const ConnectionCard(),
+                            const SizedBox(height: 16),
+                            const StatusCard(),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            const _TrafficRow(),
+                            const SizedBox(height: 16),
+                            // Worker requests only matter for the types that use the worker.
+                            if (state.worker != null && state.mode.needsWorker)
+                              const _UsageCard(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      const ConnectionCard(),
+                      const SizedBox(height: 16),
+                      const StatusCard(),
+                      const SizedBox(height: 16),
+                      const _TrafficRow(),
+                      const SizedBox(height: 16),
+                      if (state.worker != null && state.mode.needsWorker)
+                        const _UsageCard(),
+                    ],
+                  );
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.only(
+                left: wide ? 16 : 0,
+                right: wide ? 16 : 0,
+                bottom: 16,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: wide ? 1400 : double.infinity,
+                  ),
+                  child: Column(
+                    children: [
+                      if (state.needsReconnect) const _ReconnectBanner(),
+                      const _WorkerUpdateBanner(),
+                      const SizedBox(height: 16),
+                      content,
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
