@@ -5,34 +5,80 @@ on:
   push:
     branches:
       - feature/android-tv-support
-  pull_request:
-    branches:
-      - main
 
 permissions:
   contents: read
 
+# Keep only one TV build queued/running for this branch.
+concurrency:
+  group: android-tv-debug-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  core:
-    uses: ./.github/workflows/core.yml
-
-  psiphon:
-    uses: ./.github/workflows/psiphon.yml
-
   build:
-    needs: [core, psiphon]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: ./.github/actions/prepare
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          platform: android
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: Set up Go for BPB core
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      - name: Build Android BPB core
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: python3 scripts/build_core.py android --out android/app/libs
+
+      - name: Build Android ARM64 Psiphon
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: python3 scripts/build_psiphon.py android-arm64-v8a --out android/app/src/main/jniLibs
+
+      - name: Fetch geo data
+        run: python3 scripts/fetch_geo.py
+
+      - name: Fetch Tor bridges
+        run: python3 scripts/fetch_tor_bridges.py
+
+      - name: Fetch Tor Android bundles
+        run: python3 scripts/fetch_tor.py android
+
+      - name: Minify worker
+        working-directory: worker
+        run: |
+          npm install --no-package-lock --no-audit --no-fund
+          npm run minify
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: master
+          flutter-version: '3.47.7'
+          cache: true
+
+      - name: Resolve Flutter packages
+        run: flutter pub get --enforce-lockfile
+
+      - name: Run Flutter tests
+        run: flutter test --no-pub
 
       - name: Build ARM64 debug APK
         run: flutter build apk --debug --target-platform android-arm64 --no-pub
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload Android TV debug APK
+        uses: actions/upload-artifact@v4
         with:
           name: bpb-android-tv-debug-arm64
           path: build/app/outputs/flutter-apk/app-debug.apk
