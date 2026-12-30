@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - feature/android-tv-support
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
