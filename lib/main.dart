@@ -85,13 +85,22 @@ class BpbApp extends StatelessWidget {
         builder: (context, _) => MaterialApp(
           title: 'BPB',
           debugShowCheckedModeBanner: false,
-          // Android can draw the app into the navigation bar area (notably with
-          // gesture navigation). Keep every route's content above that inset.
+          // Preserve the same BPB theme while making D-pad focus traversal predictable
+          // across the home page, setup wizard, settings and secondary pages.
           builder: (context, child) => Theme(
             data: scaleThemeText(Theme.of(context)),
-            child: SafeArea(
-              top: false,
-              child: child ?? const SizedBox.shrink(),
+            child: Shortcuts(
+              shortcuts: const <ShortcutActivator, Intent>{
+                SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+                SingleActivator(LogicalKeyboardKey.gameButtonA): ActivateIntent(),
+              },
+              child: FocusTraversalGroup(
+                policy: ReadingOrderTraversalPolicy(),
+                child: SafeArea(
+                  top: false,
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
             ),
           ),
           theme: buildTheme(Brightness.light, state.themeColor.value),
