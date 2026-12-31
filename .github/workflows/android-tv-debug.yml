@@ -2,6 +2,14 @@ name: Android TV Debug APK
 
 on:
   workflow_dispatch:
+    inputs:
+      abi:
+        description: Android ABI to test
+        type: choice
+        default: armeabi-v7a
+        options:
+          - armeabi-v7a
+          - arm64-v8a
   push:
     branches:
       - feature/android-tv-with-widget
@@ -17,6 +25,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      APK_ABI: ${{ inputs.abi || 'armeabi-v7a' }}
+      FLUTTER_PLATFORM: ${{ inputs.abi == 'arm64-v8a' && 'android-arm64' || 'android-arm' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,12 +50,12 @@ jobs:
       - name: Build Android ARMv7 BPB core
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: python3 scripts/build_core.py android-armeabi-v7a --out android/app/libs
+        run: python3 scripts/build_core.py android-$APK_ABI --out android/app/libs
 
       - name: Build Android ARMv7 Psiphon
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: python3 scripts/build_psiphon.py android-armeabi-v7a --out android/app/src/main/jniLibs
+        run: python3 scripts/build_psiphon.py android-$APK_ABI --out android/app/src/main/jniLibs
 
       - name: Fetch geo data
         run: python3 scripts/fetch_geo.py
@@ -75,25 +86,25 @@ jobs:
         run: flutter test --no-pub
 
       - name: Build ARMv7 debug APK
-        run: flutter build apk --debug --split-per-abi --target-platform android-arm --no-pub
+        run: flutter build apk --debug --split-per-abi --target-platform $FLUTTER_PLATFORM --no-pub
 
       - name: Upload Android TV debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: bpb-android-tv-debug-armv7
-          path: build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
+          name: bpb-android-tv-debug-${{ env.APK_ABI }}
+          path: build/app/outputs/flutter-apk/app-${{ env.APK_ABI }}-debug.apk
           if-no-files-found: error
           retention-days: 7
 
       - name: Build side-by-side TV test APK
         env:
           ORG_GRADLE_PROJECT_dev: 'true'
-        run: flutter build apk --debug --split-per-abi --target-platform android-arm --no-pub
+        run: flutter build apk --debug --split-per-abi --target-platform $FLUTTER_PLATFORM --no-pub
 
       - name: Upload side-by-side TV test APK
         uses: actions/upload-artifact@v4
         with:
-          name: bpb-android-tv-dev-armv7
-          path: build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
+          name: bpb-android-tv-dev-${{ env.APK_ABI }}
+          path: build/app/outputs/flutter-apk/app-${{ env.APK_ABI }}-debug.apk
           if-no-files-found: error
           retention-days: 7

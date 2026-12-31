@@ -33,7 +33,7 @@ from buildutil import ROOT, android_env, exe, run
 CORE = ROOT / "core"
 DEFAULT_OUT = ROOT / "dist" / "core"
 GO_ARCH = {"x64": "amd64", "arm64": "arm64"}
-ANDROID_TARGETS = {"android": "android", "android-armeabi-v7a": "android/arm"}
+ANDROID_TARGETS = {"android": "android", "android-armeabi-v7a": "android/arm", "android-arm64-v8a": "android/arm64"}
 TARGETS = list(ANDROID_TARGETS) + [f"windows-{arch}" for arch in GO_ARCH]
 
 WINTUN_VERSION = "0.14.1"
