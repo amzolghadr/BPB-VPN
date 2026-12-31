@@ -9,7 +9,7 @@
         <intent
             android:action="com.bpb.action.TOGGLE"
             android:targetClass="com.bpb.VpnControlActivity"
-            android:targetPackage="com.bpb" />
+            android:targetPackage="@string/shortcut_package" />
     </shortcut>
     <shortcut
         android:shortcutId="on"
@@ -20,7 +20,7 @@
         <intent
             android:action="com.bpb.action.START"
             android:targetClass="com.bpb.VpnControlActivity"
-            android:targetPackage="com.bpb" />
+            android:targetPackage="@string/shortcut_package" />
     </shortcut>
     <shortcut
         android:shortcutId="off"
@@ -31,6 +31,6 @@
         <intent
             android:action="com.bpb.action.STOP"
             android:targetClass="com.bpb.VpnControlActivity"
-            android:targetPackage="com.bpb" />
+            android:targetPackage="@string/shortcut_package" />
     </shortcut>
 </shortcuts>

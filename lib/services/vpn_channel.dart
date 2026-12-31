@@ -93,12 +93,16 @@ class VpnChannel {
     required int onPrimaryContainer,
   }) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
-    await _methods.invokeMethod('updateWidgetTheme', {
-      'primary': primary,
-      'onPrimary': onPrimary,
-      'primaryContainer': primaryContainer,
-      'onPrimaryContainer': onPrimaryContainer,
-    });
+    try {
+      await _methods.invokeMethod<void>('updateWidgetTheme', {
+        'primary': primary,
+        'onPrimary': onPrimary,
+        'primaryContainer': primaryContainer,
+        'onPrimaryContainer': onPrimaryContainer,
+      });
+    } on PlatformException catch (error) {
+      debugPrint('Widget theme update failed: ${error.code}');
+    }
   }
 
   /// Asks for VPN permission if needed; true when granted.

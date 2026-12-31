@@ -26,6 +26,7 @@ class BpbWidgetProvider : AppWidgetProvider() {
         private const val CONNECTED_GREEN = 0xFF1FA463.toInt()
 
         fun updateAll(context: Context) {
+            if (!context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS)) return
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, BpbWidgetProvider::class.java))
             if (ids.isEmpty()) return
@@ -57,9 +58,10 @@ class BpbWidgetProvider : AppWidgetProvider() {
             }
 
             val views = RemoteViews(context.packageName, R.layout.widget_bpb)
-            views.setImageViewBitmap(R.id.widget_bg_fill, makeButtonBitmap(context, fill))
-            views.setInt(R.id.widget_power, "setColorFilter", iconColor)
-            views.setFloat(R.id.widget_power, "setRotation", if (connected || busy) 0f else 180f)
+            views.setImageViewBitmap(
+                R.id.widget_bg_fill,
+                makeButtonBitmap(context, fill, iconColor, !connected && !busy)
+            )
             views.setViewVisibility(
                 R.id.widget_busy_ring,
                 if (busy) android.view.View.VISIBLE else android.view.View.GONE
@@ -80,7 +82,7 @@ class BpbWidgetProvider : AppWidgetProvider() {
         }
 
         /** Recreates the app's soft top-left highlight and coloured drop glow. */
-        private fun makeButtonBitmap(context: Context, color: Int): Bitmap {
+        private fun makeButtonBitmap(context: Context, color: Int, iconColor: Int, off: Boolean): Bitmap {
             val density = context.resources.displayMetrics.density
             val size = (64 * density).toInt().coerceAtLeast(1)
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -104,6 +106,13 @@ class BpbWidgetProvider : AppWidgetProvider() {
                 )
             }
             canvas.drawCircle(center, center, radius, fill)
+            if (off) canvas.rotate(180f, center, center)
+            context.getDrawable(R.drawable.ic_power)?.mutate()?.apply {
+                val inset = (size * 0.215f).toInt()
+                setBounds(inset, inset, size - inset, size - inset)
+                setTint(iconColor)
+                draw(canvas)
+            }
             return bitmap
         }
 

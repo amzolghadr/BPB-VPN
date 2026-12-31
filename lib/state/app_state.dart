@@ -510,6 +510,7 @@ class AppState extends ChangeNotifier {
         ThemeColor.values.asNameMap()[device.themeColor] ?? ThemeColor.blue;
     themeMode.value =
         ThemeMode.values.asNameMap()[device.themeMode] ?? ThemeMode.system;
+    if (!Platform.isAndroid) return;
     final brightness = switch (themeMode.value) {
       ThemeMode.light => Brightness.light,
       ThemeMode.dark => Brightness.dark,
@@ -520,10 +521,10 @@ class AppState extends ChangeNotifier {
       brightness: brightness,
     );
     unawaited(VpnChannel.updateWidgetTheme(
-      primary: scheme.primary.value,
-      onPrimary: scheme.onPrimary.value,
-      primaryContainer: scheme.primaryContainer.value,
-      onPrimaryContainer: scheme.onPrimaryContainer.value,
+      primary: scheme.primary.toARGB32(),
+      onPrimary: scheme.onPrimary.toARGB32(),
+      primaryContainer: scheme.primaryContainer.toARGB32(),
+      onPrimaryContainer: scheme.onPrimaryContainer.toARGB32(),
     ));
   }
 

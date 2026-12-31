@@ -51,7 +51,7 @@
             android:name=".VpnControlActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:label="BPB"
+            android:label="${applicationLabel}"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
@@ -74,7 +74,7 @@
         <receiver
             android:name=".BpbWidgetProvider"
             android:exported="false"
-            android:label="BPB">
+            android:label="${applicationLabel}">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

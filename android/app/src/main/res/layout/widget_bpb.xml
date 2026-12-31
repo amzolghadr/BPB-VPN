@@ -27,14 +27,6 @@
             android:indeterminateTint="#FF2F6BFF"
             android:padding="1dp"
             android:visibility="gone" />
-
-        <ImageView
-            android:id="@+id/widget_power"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_power" />
     </FrameLayout>
 
     <TextView
