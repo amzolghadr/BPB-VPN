@@ -25,8 +25,11 @@ void main() {
     await tester.pumpWidget(AppScope(
       state: state,
       child: MaterialApp(
-        theme: scaleThemeText(ThemeData(fontFamily: 'Baloo')),
-        builder: (context, child) => TvNavigation(child: child!),
+        theme: buildTheme(Brightness.light, state.themeColor.value),
+        builder: (context, child) => Theme(
+          data: scaleThemeText(Theme.of(context)),
+          child: TvNavigation(child: child!),
+        ),
         home: const HomePage(),
       ),
     ));
