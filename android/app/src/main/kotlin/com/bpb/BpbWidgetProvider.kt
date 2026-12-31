@@ -58,9 +58,10 @@ class BpbWidgetProvider : AppWidgetProvider() {
             }
 
             val views = RemoteViews(context.packageName, R.layout.widget_bpb)
+            views.setImageViewBitmap(R.id.widget_bg_fill, makeButtonBitmap(context, fill))
             views.setImageViewBitmap(
-                R.id.widget_bg_fill,
-                makeButtonBitmap(context, fill, iconColor, !connected && !busy)
+                R.id.widget_power,
+                makePowerBitmap(context, iconColor, !connected && !busy)
             )
             views.setViewVisibility(
                 R.id.widget_busy_ring,
@@ -82,7 +83,7 @@ class BpbWidgetProvider : AppWidgetProvider() {
         }
 
         /** Recreates the app's soft top-left highlight and coloured drop glow. */
-        private fun makeButtonBitmap(context: Context, color: Int, iconColor: Int, off: Boolean): Bitmap {
+        private fun makeButtonBitmap(context: Context, color: Int): Bitmap {
             val density = context.resources.displayMetrics.density
             val size = (64 * density).toInt().coerceAtLeast(1)
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -106,10 +107,16 @@ class BpbWidgetProvider : AppWidgetProvider() {
                 )
             }
             canvas.drawCircle(center, center, radius, fill)
-            if (off) canvas.rotate(180f, center, center)
+            return bitmap
+        }
+
+        private fun makePowerBitmap(context: Context, iconColor: Int, off: Boolean): Bitmap {
+            val size = (32 * context.resources.displayMetrics.density + 0.5f).toInt().coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            if (off) canvas.rotate(180f, size / 2f, size / 2f)
             context.getDrawable(R.drawable.ic_power)?.mutate()?.apply {
-                val inset = (size * 0.215f).toInt()
-                setBounds(inset, inset, size - inset, size - inset)
+                setBounds(0, 0, size, size)
                 setTint(iconColor)
                 draw(canvas)
             }
