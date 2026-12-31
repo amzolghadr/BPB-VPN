@@ -2,6 +2,7 @@ import 'package:bpb/state/app_state.dart';
 import 'package:bpb/ui/chip_menu.dart';
 import 'package:bpb/ui/connection_card.dart';
 import 'package:bpb/ui/home_page.dart';
+import 'package:bpb/ui/prefs.dart';
 import 'package:bpb/ui/status_card.dart';
 import 'package:bpb/ui/theme.dart';
 import 'package:bpb/ui/tv_navigation.dart';
@@ -10,6 +11,47 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('TV choices only commit on OK, not on arrows or Back', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => TvNavigation(child: child!),
+      home: const Scaffold(body: Text('Settings')),
+    ));
+    Future<String?> open() => showDialog<String>(
+      context: tester.element(find.text('Settings')),
+      builder: (_) => const SimpleDialog(
+        title: Text('TLS Fingerprint'),
+        children: [
+          ChoiceList<String>(
+            selected: 'Safari',
+            options: {
+              'Firefox': Text('Firefox'),
+              'Safari': Text('Safari'),
+              'iOS': Text('iOS'),
+            },
+          ),
+        ],
+      ),
+    );
+    for (final cancel in [true, false]) {
+      final result = open();
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(find.text('Safari'))).hasFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(find.text('TLS Fingerprint'), findsOneWidget);
+      expect(Focus.of(tester.element(find.text('iOS'))).hasFocus, isTrue);
+      expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Safari')).selected, isTrue);
+      if (cancel) {
+        await tester.binding.handlePopRoute();
+      } else {
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(SimpleDialog), findsNothing);
+      expect(await result, cancel ? null : 'iOS');
+    }
+  });
+
   testWidgets('TV dashboard puts controls and traffic beside status at 720p', (tester) async {
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1;
