@@ -16,8 +16,8 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
-    buildFeatures {
-        resValues = true
+    if (project.findProperty("dev") == "true") {
+        sourceSets.getByName("debug").res.srcDir("src/dev/res")
     }
 
     compileOptions {
@@ -27,7 +27,6 @@ android {
 
     defaultConfig {
         applicationId = "com.bpb"
-        resValue("string", "shortcut_package", "com.bpb")
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
@@ -57,7 +56,6 @@ android {
         debug {
             if (project.findProperty("dev") == "true") {
                 applicationIdSuffix = ".dev"
-                resValue("string", "shortcut_package", "com.bpb.dev")
                 manifestPlaceholders["applicationLabel"] = "BPB Dev"
             }
         }
