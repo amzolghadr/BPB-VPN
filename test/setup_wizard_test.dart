@@ -15,9 +15,14 @@ void main() {
       addTearDown(tester.view.reset);
       final state = AppState();
       addTearDown(state.dispose);
-      await tester.pumpWidget(BpbApp(state: state));
-      Focus.of(tester.element(find.text('Yes'))).requestFocus();
-      await tester.pump();
+      await tester.pumpWidget(BpbApp(state: state, television: true));
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(find.text('Yes'))).hasFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(find.text('No, sign me up'))).hasFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
       await tester.sendKeyEvent(key, physicalKey: PhysicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(find.text('Create an API token'), findsOneWidget);

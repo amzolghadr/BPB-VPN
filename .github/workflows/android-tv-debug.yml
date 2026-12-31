@@ -84,3 +84,16 @@ jobs:
           path: build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Build side-by-side TV test APK
+        env:
+          ORG_GRADLE_PROJECT_dev: 'true'
+        run: flutter build apk --debug --split-per-abi --target-platform android-arm --no-pub
+
+      - name: Upload side-by-side TV test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bpb-android-tv-dev-armv7
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
+          if-no-files-found: error
+          retention-days: 7

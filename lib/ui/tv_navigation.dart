@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+class TvNavigation extends StatefulWidget {
+  final Widget child;
+  const TvNavigation({super.key, required this.child});
+
+  @override
+  State<TvNavigation> createState() => _TvNavigationState();
+}
+
+class _TvNavigationState extends State<TvNavigation> {
+  final _scroll = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Shortcuts(
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.arrowDown): NextFocusIntent(),
+        SingleActivator(LogicalKeyboardKey.arrowUp): PreviousFocusIntent(),
+      },
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          _scroll.value++;
+          return false;
+        },
+        child: CustomPaint(
+          foregroundPainter: _FocusOutline(context, _scroll),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+class _FocusOutline extends CustomPainter {
+  final BuildContext context;
+
+  _FocusOutline(this.context, Listenable scroll)
+    : super(repaint: Listenable.merge([FocusManager.instance, scroll]));
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final node = FocusManager.instance.primaryFocus;
+    if (node == null || node is FocusScopeNode || node.context?.mounted != true) return;
+    final target = node.context!.findRenderObject();
+    final root = context.findRenderObject();
+    if (target is! RenderBox || !target.attached || !target.hasSize || root is! RenderBox) return;
+    final rect = node.rect.shift(-root.localToGlobal(Offset.zero));
+    if (!rect.isFinite || rect.isEmpty || !rect.overlaps(Offset.zero & size)) return;
+    final outline = RRect.fromRectAndRadius(rect.inflate(2), const Radius.circular(10));
+    final pen = Paint()..style = PaintingStyle.stroke;
+    canvas.drawRRect(outline, pen..color = Colors.black..strokeWidth = 5);
+    canvas.drawRRect(outline, pen..color = Colors.amberAccent..strokeWidth = 3);
+  }
+
+  @override
+  bool shouldRepaint(_FocusOutline oldDelegate) => true;
+}

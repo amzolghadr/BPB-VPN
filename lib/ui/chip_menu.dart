@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import 'theme.dart';
+import 'tv_navigation.dart';
 
 /// Chip showing the selected value; tapping opens a menu with the selected item highlighted.
 class ChipMenu<T> extends StatelessWidget {
@@ -62,7 +63,10 @@ class ChipMenu<T> extends StatelessWidget {
         .max(MediaQuery.viewPaddingOf(context).bottom, 48.0)
         .toDouble();
     final selectedBadges = badges?.call(selected) ?? const <String>[];
-    return MenuAnchor(
+    final television = context.findAncestorWidgetOfExactType<TvNavigation>() != null;
+    Widget menu(FocusNode? anchor, FocusNode? current) => MenuAnchor(
+      childFocusNode: anchor,
+      onOpen: current == null ? null : () => current.requestFocus(),
       alignmentOffset: const Offset(0, 6),
       // The app-level SafeArea consumes the body padding, but menu overlays can
       // still span to the window edge. Reserve the nav bar inset, with a 48 dp
@@ -74,6 +78,7 @@ class ChipMenu<T> extends StatelessWidget {
       menuChildren: [
         for (final v in values)
           MenuItemButton(
+            focusNode: v == selected ? current : null,
             // The selected item gets a tinted background and bold text.
             style: v == selected
                 ? MenuItemButton.styleFrom(
@@ -138,6 +143,7 @@ class ChipMenu<T> extends StatelessWidget {
         color: scheme.surfaceContainerHighest,
         shape: const StadiumBorder(),
         child: InkWell(
+          focusNode: anchor,
           customBorder: const StadiumBorder(),
           onTap: enabled
               ? () => controller.isOpen ? controller.close() : controller.open()
@@ -174,5 +180,29 @@ class ChipMenu<T> extends StatelessWidget {
         ),
       ),
     );
+    return television ? _ChipAnchor(builder: menu) : menu(null, null);
   }
+}
+
+class _ChipAnchor extends StatefulWidget {
+  final Widget Function(FocusNode anchor, FocusNode current) builder;
+  const _ChipAnchor({required this.builder});
+
+  @override
+  State<_ChipAnchor> createState() => _ChipAnchorState();
+}
+
+class _ChipAnchorState extends State<_ChipAnchor> {
+  final anchor = FocusNode();
+  final current = FocusNode();
+
+  @override
+  void dispose() {
+    anchor.dispose();
+    current.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(anchor, current);
 }
