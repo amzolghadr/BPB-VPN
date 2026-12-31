@@ -64,9 +64,11 @@ class ChipMenu<T> extends StatelessWidget {
         .toDouble();
     final selectedBadges = badges?.call(selected) ?? const <String>[];
     final television = context.findAncestorWidgetOfExactType<TvNavigation>() != null;
-    Widget menu(FocusNode? anchor, FocusNode? current) => MenuAnchor(
-      childFocusNode: anchor,
-      onOpen: current == null ? null : () => current.requestFocus(),
+    Widget menu(_ChipAnchorState? remote) => MenuAnchor(
+      controller: remote?.controller,
+      childFocusNode: remote?.anchor,
+      onOpen: remote?.onOpen,
+      onClose: remote?.onClose,
       alignmentOffset: const Offset(0, 6),
       // The app-level SafeArea consumes the body padding, but menu overlays can
       // still span to the window edge. Reserve the nav bar inset, with a 48 dp
@@ -78,7 +80,7 @@ class ChipMenu<T> extends StatelessWidget {
       menuChildren: [
         for (final v in values)
           MenuItemButton(
-            focusNode: v == selected ? current : null,
+            focusNode: v == selected ? remote?.current : null,
             // The selected item gets a tinted background and bold text.
             style: v == selected
                 ? MenuItemButton.styleFrom(
@@ -143,7 +145,7 @@ class ChipMenu<T> extends StatelessWidget {
         color: scheme.surfaceContainerHighest,
         shape: const StadiumBorder(),
         child: InkWell(
-          focusNode: anchor,
+          focusNode: remote?.anchor,
           customBorder: const StadiumBorder(),
           onTap: enabled
               ? () => controller.isOpen ? controller.close() : controller.open()
@@ -180,12 +182,12 @@ class ChipMenu<T> extends StatelessWidget {
         ),
       ),
     );
-    return television ? _ChipAnchor(builder: menu) : menu(null, null);
+    return television ? _ChipAnchor(builder: menu) : menu(null);
   }
 }
 
 class _ChipAnchor extends StatefulWidget {
-  final Widget Function(FocusNode anchor, FocusNode current) builder;
+  final Widget Function(_ChipAnchorState remote) builder;
   const _ChipAnchor({required this.builder});
 
   @override
@@ -193,16 +195,41 @@ class _ChipAnchor extends StatefulWidget {
 }
 
 class _ChipAnchorState extends State<_ChipAnchor> {
+  final controller = MenuController();
   final anchor = FocusNode();
   final current = FocusNode();
+  LocalHistoryEntry? _entry;
+
+  void onOpen() {
+    current.requestFocus();
+    final route = ModalRoute.of(context);
+    if (route == null || _entry != null) return;
+    _entry = LocalHistoryEntry(
+      impliesAppBarDismissal: false,
+      onRemove: () {
+        if (_entry == null) return;
+        _entry = null;
+        controller.close();
+        anchor.requestFocus();
+      },
+    );
+    route.addLocalHistoryEntry(_entry!);
+  }
+
+  void onClose() {
+    final entry = _entry;
+    _entry = null;
+    entry?.remove();
+  }
 
   @override
   void dispose() {
+    onClose();
     anchor.dispose();
     current.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(anchor, current);
+  Widget build(BuildContext context) => widget.builder(this);
 }

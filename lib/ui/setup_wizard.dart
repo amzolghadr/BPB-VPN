@@ -934,9 +934,8 @@ class _InstallStepState extends State<_InstallStep> {
         ),
         const SizedBox(height: 16),
         if (accounts.length > 1 && !_started) ...[
-          DropdownMenu<CfAccount>(
+          AdaptiveDropdown<CfAccount>(
             initialSelection: _account,
-            expandedInsets: EdgeInsets.zero,
             label: const Text('Cloudflare account'),
             dropdownMenuEntries: [
               for (final a in accounts)

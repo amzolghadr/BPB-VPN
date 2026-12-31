@@ -1,6 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+class AdaptiveDropdown<T extends Object> extends StatelessWidget {
+  final T initialSelection;
+  final Widget? label;
+  final List<DropdownMenuEntry<T>> dropdownMenuEntries;
+  final ValueChanged<T?> onSelected;
+
+  const AdaptiveDropdown({
+    super.key,
+    required this.initialSelection,
+    this.label,
+    required this.dropdownMenuEntries,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.findAncestorWidgetOfExactType<TvNavigation>() == null) {
+      return DropdownMenu<T>(
+        initialSelection: initialSelection,
+        expandedInsets: EdgeInsets.zero,
+        label: label,
+        dropdownMenuEntries: dropdownMenuEntries,
+        onSelected: onSelected,
+      );
+    }
+    return DropdownButtonFormField<T>(
+      initialValue: initialSelection,
+      isExpanded: true,
+      decoration: InputDecoration(label: label),
+      items: [
+        for (final entry in dropdownMenuEntries)
+          DropdownMenuItem<T>(
+            value: entry.value,
+            enabled: entry.enabled,
+            child: Text(entry.label, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: onSelected,
+    );
+  }
+}
+
 class TvNavigation extends StatefulWidget {
   final Widget child;
   const TvNavigation({super.key, required this.child});
