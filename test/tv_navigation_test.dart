@@ -1,10 +1,48 @@
+import 'package:bpb/state/app_state.dart';
 import 'package:bpb/ui/chip_menu.dart';
+import 'package:bpb/ui/connection_card.dart';
+import 'package:bpb/ui/home_page.dart';
+import 'package:bpb/ui/status_card.dart';
+import 'package:bpb/ui/theme.dart';
 import 'package:bpb/ui/tv_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('TV dashboard puts controls and traffic beside status at 720p', (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(() async {
+      final font = FontLoader('Baloo')
+        ..addFont(rootBundle.load('assets/fonts/Baloo2-VariableFont_wght.ttf'));
+      await font.load();
+    });
+    final state = AppState();
+    addTearDown(state.dispose);
+    await tester.pumpWidget(AppScope(
+      state: state,
+      child: MaterialApp(
+        theme: scaleThemeText(ThemeData(fontFamily: 'Baloo')),
+        builder: (context, child) => TvNavigation(child: child!),
+        home: const HomePage(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final status = tester.getRect(find.byType(StatusCard));
+    final controls = tester.getRect(find.byType(ConnectionCard));
+    expect(controls.left, greaterThan(status.right));
+    expect(controls.top, status.top);
+    expect(status.bottom, lessThanOrEqualTo(720));
+    for (final label in ['Download', 'Upload']) {
+      final metric = tester.getRect(find.text(label));
+      expect(metric.top, greaterThan(controls.bottom));
+      expect(metric.bottom, lessThanOrEqualTo(720));
+    }
+  });
+
   testWidgets('Back dismisses only the TV menu before leaving the page', (tester) async {
     String? selected;
     await tester.pumpWidget(MaterialApp(

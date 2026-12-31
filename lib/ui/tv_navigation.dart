@@ -122,10 +122,11 @@ class _FocusOutline extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = bounds.value;
     if (rect == null || !rect.isFinite || rect.isEmpty || !rect.overlaps(Offset.zero & size)) return;
-    final outline = RRect.fromRectAndRadius(rect.inflate(2), const Radius.circular(10));
+    final radius = rect.width == rect.height ? rect.height / 2 + 3 : 16.0;
+    final outline = RRect.fromRectAndRadius(rect.inflate(3), Radius.circular(radius));
     final pen = Paint()..style = PaintingStyle.stroke;
-    canvas.drawRRect(outline, pen..color = Colors.black..strokeWidth = 5);
-    canvas.drawRRect(outline, pen..color = Colors.amberAccent..strokeWidth = 3);
+    canvas.drawRRect(outline, pen..color = Colors.white..strokeWidth = 6);
+    canvas.drawRRect(outline, pen..color = Colors.indigoAccent..strokeWidth = 4);
   }
 
   @override

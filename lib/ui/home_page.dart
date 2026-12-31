@@ -14,6 +14,7 @@ import 'log_page.dart';
 import 'settings_page.dart';
 import 'theme.dart';
 import 'status_card.dart';
+import 'tv_navigation.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -21,9 +22,14 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    final television = context.findAncestorWidgetOfExactType<TvNavigation>() != null;
 
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(
+        toolbarHeight: television ? 80 : null,
+        titleSpacing: television ? 40 : null,
+        actionsPadding: television ? const EdgeInsets.only(right: 32) : null,
+        actionsIconTheme: television ? const IconThemeData(size: 28) : null,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -78,6 +84,7 @@ class HomePage extends StatelessWidget {
             // Keep the familiar stacked phone layout, but use the available width
             // on TVs and large landscape screens instead of stretching each card.
             final wide = constraints.maxWidth >= 900;
+            final tvLayout = wide && television;
             final content = wide
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,8 +92,10 @@ class HomePage extends StatelessWidget {
                       Expanded(
                         child: Column(
                           children: [
-                            const ConnectionCard(),
-                            const SizedBox(height: 16),
+                            if (!tvLayout) ...[
+                              const ConnectionCard(),
+                              const SizedBox(height: 16),
+                            ],
                             const StatusCard(),
                           ],
                         ),
@@ -95,6 +104,10 @@ class HomePage extends StatelessWidget {
                       Expanded(
                         child: Column(
                           children: [
+                            if (tvLayout) ...[
+                              const ConnectionCard(),
+                              const SizedBox(height: 24),
+                            ],
                             const _TrafficRow(),
                             const SizedBox(height: 16),
                             // Worker requests only matter for the types that use the worker.
@@ -120,8 +133,8 @@ class HomePage extends StatelessWidget {
 
             return SingleChildScrollView(
               padding: EdgeInsets.only(
-                left: wide ? 16 : 0,
-                right: wide ? 16 : 0,
+                left: tvLayout ? 32 : wide ? 16 : 0,
+                right: tvLayout ? 32 : wide ? 16 : 0,
                 bottom: 16,
               ),
               child: Center(
@@ -143,6 +156,11 @@ class HomePage extends StatelessWidget {
           },
         ),
       ),
+    );
+    if (!television || MediaQuery.sizeOf(context).width < 900) return page;
+    return MediaQuery.withClampedTextScaling(
+      minScaleFactor: 1.25,
+      child: page,
     );
   }
 }
@@ -300,6 +318,7 @@ class _TrafficCard extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final scheme = theme.colorScheme;
+    final television = context.findAncestorWidgetOfExactType<TvNavigation>() != null;
     return Card(
       margin: EdgeInsets.zero,
       shape: roundedShape(
@@ -312,18 +331,28 @@ class _TrafficCard extends StatelessWidget {
       color: theme.colorScheme.surfaceContainer,
       elevation: 0,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        padding: EdgeInsets.symmetric(vertical: television ? 24 : 16, horizontal: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 4,
           children: [
+            if (television)
+              Text(
+                icon == Symbols.arrow_downward_rounded ? 'Download' : 'Upload',
+                style: theme.textTheme.titleMedium?.copyWith(color: scheme.primary),
+              ),
             Row(
               spacing: 6,
               children: [
                 Icon(icon, size: 18, weight: 600, color: muted),
-                Text(
-                  '${formatBytes(rate)}/s',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${formatBytes(rate)}/s',
+                      style: TextStyle(fontSize: television ? 24 : 20, fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ),
               ],
             ),

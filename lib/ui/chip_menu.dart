@@ -94,7 +94,7 @@ class ChipMenu<T> extends StatelessWidget {
             onPressed: () => onSelected(v),
             // Same width on every row; the name takes the free space, so tags line up on the right.
             child: SizedBox(
-              width: 170,
+            width: television ? 256 : 170,
               child: Row(
                 children: [
                   if (leading?.call(v) case final flag?) ...[
@@ -151,7 +151,9 @@ class ChipMenu<T> extends StatelessWidget {
               ? () => controller.isOpen ? controller.close() : controller.open()
               : null,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+            padding: television
+                ? const EdgeInsets.fromLTRB(18, 10, 12, 10)
+                : const EdgeInsets.fromLTRB(12, 6, 6, 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
