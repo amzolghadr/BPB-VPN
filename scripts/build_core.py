@@ -2,6 +2,7 @@
 """Builds the BPB core (core/) for one target:
 
     python3 scripts/build_core.py android
+    python3 scripts/build_core.py android-armeabi-v7a
     python3 scripts/build_core.py windows-x64
     python3 scripts/build_core.py windows-arm64
 
@@ -32,14 +33,15 @@ from buildutil import ROOT, android_env, exe, run
 CORE = ROOT / "core"
 DEFAULT_OUT = ROOT / "dist" / "core"
 GO_ARCH = {"x64": "amd64", "arm64": "arm64"}
-TARGETS = ["android"] + [f"windows-{arch}" for arch in GO_ARCH]
+ANDROID_TARGETS = {"android": "android", "android-armeabi-v7a": "android/arm"}
+TARGETS = list(ANDROID_TARGETS) + [f"windows-{arch}" for arch in GO_ARCH]
 
 WINTUN_VERSION = "0.14.1"
 WINTUN_URL = f"https://www.wintun.net/builds/wintun-{WINTUN_VERSION}.zip"
 WINTUN_SHA256 = "07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51"
 
 
-def build_android(out_dir):
+def build_android(out_dir, target):
     env = android_env()
 
     # gomobile and gobind at go.mod's version, in a local bin directory; gomobile also runs javac.
@@ -60,7 +62,7 @@ def build_android(out_dir):
     # -checklinkname=0: a dependency (wlynxg/anet) links into net internals, as in Psiphon's build.
     run(
         [
-            gomobile, "bind", "-target=android/arm", "-androidapi", "24", "-trimpath",
+            gomobile, "bind", f"-target={target}", "-androidapi", "24", "-trimpath",
             "-ldflags", "-s -w -buildid= -checklinkname=0",
             "-o", str(aar), "./api",
         ],
@@ -119,8 +121,8 @@ def main():
     args = parser.parse_args()
     out_dir = args.out.resolve()
 
-    if args.target == "android":
-        produced = build_android(out_dir)
+    if args.target in ANDROID_TARGETS:
+        produced = build_android(out_dir, ANDROID_TARGETS[args.target])
     else:
         produced = build_windows(args.target.removeprefix("windows-"), out_dir)
     run(["go", "version"], CORE)

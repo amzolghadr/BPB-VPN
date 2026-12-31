@@ -36,10 +36,10 @@ jobs:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.sum
 
-      - name: Build Android BPB core
+      - name: Build Android ARMv7 BPB core
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: python3 scripts/build_core.py android --out android/app/libs
+        run: python3 scripts/build_core.py android-armeabi-v7a --out android/app/libs
 
       - name: Build Android ARMv7 Psiphon
         env:
@@ -75,12 +75,12 @@ jobs:
         run: flutter test --no-pub
 
       - name: Build ARMv7 debug APK
-        run: flutter build apk --debug --target-platform android-arm --no-pub
+        run: flutter build apk --debug --split-per-abi --target-platform android-arm --no-pub
 
       - name: Upload Android TV debug APK
         uses: actions/upload-artifact@v4
         with:
           name: bpb-android-tv-debug-armv7
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
           if-no-files-found: error
           retention-days: 7
