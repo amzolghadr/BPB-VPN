@@ -18,6 +18,7 @@ android {
 
     if (project.findProperty("dev") == "true") {
         sourceSets.getByName("debug").res.srcDir("src/dev/res")
+        sourceSets.getByName("release").res.srcDir("src/dev/res")
     }
 
     compileOptions {
@@ -60,6 +61,10 @@ android {
             }
         }
         release {
+            if (project.findProperty("dev") == "true") {
+                applicationIdSuffix = ".dev"
+                manifestPlaceholders["applicationLabel"] = "BPB Fork"
+            }
             // Falls back to the debug key on machines without key.properties.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
