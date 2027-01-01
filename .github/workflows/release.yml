@@ -1,11 +1,3 @@
-# Builds and publishes Android APKs and desktop archives.
-# Run manually from Actions.
-#
-# The release tag is v<version> from pubspec.yaml.
-#
-# Required secrets:
-# KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
-
 name: Release
 
 on:
@@ -20,108 +12,8 @@ permissions:
   contents: write
 
 jobs:
-  core:
-    uses: ./.github/workflows/core.yml
-
-  psiphon:
-    uses: ./.github/workflows/psiphon.yml
-
-  version:
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: version
-        run: python scripts/read_version.py
-
-  desktop:
-    needs: [core, psiphon, version]
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x64
-            runner: windows-latest
-          - arch: arm64
-            runner: windows-11-arm
-    runs-on: ${{ matrix.runner }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/prepare
-        with:
-          platform: windows
-          arch: ${{ matrix.arch }}
-
-      - name: Build and package Windows release
-        run: python scripts/build_windows.py --arch ${{ matrix.arch }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-${{ matrix.arch }}-dist
-          path: dist/bpb-*-windows-${{ matrix.arch }}.zip
-          if-no-files-found: error
-          retention-days: 7
-
   android:
-    needs: [core, psiphon, version]
-    runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/prepare
-        with:
-          platform: android
-
-      - name: Build and sign release APKs
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: python scripts/build_android.py
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-dist
-          path: dist/bpb-*.apk
-          if-no-files-found: error
-          retention-days: 7
-
-  release:
-    needs: [desktop, android, version]
-    runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download release distributables
-        uses: actions/download-artifact@v4
-        with:
-          pattern: '*-dist'
-          path: dist
-          merge-multiple: true
-
-      - name: Generate SHA-256 checksums
-        run: sha256sum dist/bpb-* > dist/SHA256SUMS
-
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ env.VERSION }}
-          name: BPB ${{ env.VERSION }}
-          body_path: RELEASE_NOTES.md
-          prerelease: ${{ inputs.prerelease }}
-          files: |
-            dist/*.apk
-            dist/*.zip
-            dist/SHA256SUMS
+    uses: ./.github/workflows/fork-release.yml
+    with:
+      prerelease: ${{ inputs.prerelease }}
+    secrets: inherit

@@ -1,6 +1,11 @@
 name: Fork Android Release
 
 on:
+  workflow_call:
+    inputs:
+      prerelease:
+        type: boolean
+        default: false
   workflow_dispatch:
   push:
     branches:
@@ -130,6 +135,7 @@ jobs:
           tag_name: v1.4.1-fork.1
           target_commitish: ${{ github.sha }}
           name: BPB Fork 1.4.1-fork.1
+          prerelease: ${{ inputs.prerelease || false }}
           body: |
             Final combined Android fork: TV launcher and D-pad support, launcher actions and the original 1x1 widget.
 
