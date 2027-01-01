@@ -107,3 +107,39 @@ jobs:
       - name: Remove signing files
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/fork.jks"
+
+  publish:
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bpb-fork-release-*
+          path: dist
+          merge-multiple: true
+      - name: Name release APKs and generate checksums
+        working-directory: dist
+        run: |
+          mv app-arm64-v8a-release.apk bpb-fork-1.4.1-arm64-v8a.apk
+          mv app-armeabi-v7a-release.apk bpb-fork-1.4.1-armeabi-v7a.apk
+          sha256sum *.apk > SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.4.1-fork.1
+          target_commitish: ${{ github.sha }}
+          name: BPB Fork 1.4.1-fork.1
+          body: |
+            Final combined Android fork: TV launcher and D-pad support, launcher actions and the original 1x1 widget.
+
+            Signed release-mode APKs, split by CPU architecture. Both APKs adapt to phone or TV; choose by CPU architecture, not screen type.
+            - arm64-v8a: 64-bit Android; recommended on supported phones. WireGuard was manually verified in the preceding debug build.
+            - armeabi-v7a: 32-bit Android/TV boxes. Known issue: WireGuard crashed in the preceding ARMv7 debug build; a fix is not confirmed in this release.
+
+            Package: com.bpb.dev, displayed as BPB Fork. Uses the same fork signing key as the ARM64 diagnostic build and can update it without uninstalling. Does not replace the upstream com.bpb application.
+
+            Release APKs are not yet manually verified. Do not uninstall your working version without exporting its settings first.
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS
