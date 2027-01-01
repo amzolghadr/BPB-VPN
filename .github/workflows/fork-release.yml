@@ -2,6 +2,11 @@ name: Fork Android Release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/android-tv-with-widget
+    paths:
+      - .github/workflows/fork-release.yml
 
 permissions:
   contents: read
